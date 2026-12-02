@@ -38,7 +38,13 @@
   button.sec{background:var(--card2)} button.full{width:100%}
   p.m{color:var(--muted);font-size:14px;margin:6px 0}
   nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#12151b;border-top:1px solid #1d2129;padding-bottom:env(safe-area-inset-bottom)}
-  nav button{flex:1;background:none;border-radius:0;padding:16px 0;color:var(--muted);font-size:15px}
+  nav button{flex:1;background:none;border-radius:0;padding:16px 0;color:var(--muted);font-size:14px;min-width:0}
+  .ph .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .ph .nm{font-weight:600}.ph .st{margin-top:6px;font-size:15px}.ph .sb{color:var(--muted);font-size:13px;margin-top:4px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+  .dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}.dot.idle{background:#5b6170}
+  .bat{white-space:nowrap;font-weight:700;font-size:15px}.bat.chg{color:var(--ok)}.bat.low{color:var(--bad)}.bat.no{color:var(--muted);font-weight:400;font-size:13px}
+  .ph.off{opacity:.6}
   nav button.on{color:var(--text);box-shadow:inset 0 2px 0 var(--accent)}
   #toast{position:fixed;left:16px;right:16px;bottom:96px;background:#2b303b;padding:12px 14px;border-radius:12px;display:none;z-index:9}
   .empty{text-align:center;color:var(--muted);padding:40px 10px}
@@ -84,6 +90,10 @@
     <div class="card"><div id="controls"><p class="m">Загружаю настройки…</p></div>
       <p class="m" id="setmsg"></p></div>
   </section>
+  <section id="tab-phones" class="tab">
+    <div class="card" id="pinfo"><p class="m">Загружаю телефоны…</p></div>
+    <div id="plist"></div>
+  </section>
   <section id="tab-me" class="tab">
     <div class="card">
       <b>Пуши</b>
@@ -107,6 +117,7 @@
 <nav>
   <button data-tab="feed" class="on">Лента</button>
   <button data-tab="goals">Цели</button>
+  <button data-tab="phones">Телефоны</button>
   <button data-tab="set">Настройки</button>
   <button data-tab="me">Ещё</button>
 </nav>
