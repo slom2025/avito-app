@@ -1,7 +1,7 @@
 const CFG = {
   owner: 'slom2025', repo: 'avito-app-data',
   publicKey: 'BGFz_R0BNrnhfsZkRLu-ntVtTFNraOOrl3dKmAIuhxxjL-aKDbMh0hTmc0cqUEf7n1qmTCxm3Jnz5_VXqdrxGo4',
-  version: '0.22', pollMs: 30000
+  version: '0.23', pollMs: 30000
 };
 const $ = id => document.getElementById(id);
 const ls = {
@@ -83,6 +83,14 @@ function batLine(p) {
   const a = minsAgo(b.at); if (a != null && a > 10) s += ' · заряд на ' + String(b.at).slice(11, 16);
   return s;
 }
+const hmin = m => m >= 60 ? Math.floor(m / 60) + ' ч' + (m % 60 ? ' ' + (m % 60) + ' мин' : '') : m + ' мин';
+function dayLine(p) {
+  const y = p.day; if (!y) return '';
+  let s = `За сутки: работал <b>${hmin(y.work_min)}</b> · АФК <b${y.afk_min >= 120 ? ' style="color:var(--warn)"' : ''}>${hmin(y.afk_min)}</b>`;
+  if (y.longest_afk_min >= 15 && y.longest_afk_min < y.afk_min + 1 && y.work_min) s += ` (дольше всего ${hmin(y.longest_afk_min)}, с ${esc(y.longest_afk_from)})`;
+  if (y.approx_until) s += `<br>до ${esc(y.approx_until)} — примерно, по журналу работника`;
+  return `<div class="sb">${s}</div>`;
+}
 function renderPhones(d) {
   const age = minsAgo(d.updated), inf = d.info || {}, m = inf.monitor || {};
   const mon = m.off ? 'поиск новых объявлений ночью не идёт' : (m.in_min != null ? `новые объявления: следующая проверка через ${m.in_min} мин` : '');
@@ -96,7 +104,7 @@ function renderPhones(d) {
     <div class="hd"><div class="nm"><span class="dot ${esc(p.dot)}"></span>${esc(p.name)}</div>${batHtml(p)}</div>
     <div class="st">${esc(p.state)}</div>
     <div class="sb">${esc(batLine(p))}</div>
-    <div class="sb">открыл сегодня: <b>${p.today || 0}</b> (видеокарты ${p.gpus || 0}, ПК и доски ${p.pcs || 0})</div></div>`).join('')
+    <div class="sb">открыл сегодня: <b>${p.today || 0}</b> (видеокарты ${p.gpus || 0}, ПК и доски ${p.pcs || 0})</div>${dayLine(p)}</div>`).join('')
     : '<div class="empty">Комп ещё не прислал телефоны</div>';
 }
 async function loadPhones() {
