@@ -1,7 +1,7 @@
 const CFG = {
   owner: 'slom2025', repo: 'avito-app-data',
   publicKey: 'BGFz_R0BNrnhfsZkRLu-ntVtTFNraOOrl3dKmAIuhxxjL-aKDbMh0hTmc0cqUEf7n1qmTCxm3Jnz5_VXqdrxGo4',
-  version: '0.21', pollMs: 30000
+  version: '0.22', pollMs: 30000
 };
 const $ = id => document.getElementById(id);
 const ls = {
@@ -61,7 +61,50 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
   if (b.dataset.tab === 'set') loadSettings();
   if (b.dataset.tab === 'goals') loadGoals();
+  if (b.dataset.tab === 'phones') loadPhones();
 });
+
+// ---------- Телефоны ----------
+// phones.json пишет комп раз в минуту: то же, что веб-панель телефонов, плюс заряд (на зарядке или нет, процент).
+// {updated, phones:[{name,dot,state,today,gpus,pcs,off,battery:{level,plugged,how,status,temp,at}|null,battery_note}],
+//  info:{monitor:{in_min,off}, today, stopped, tg:{alive,text}, deal:{model,memory,variant,notified_price,notified_at,url}}}
+const minsAgo = iso => { const t = Date.parse(iso || ''); return isNaN(t) ? null : Math.round((Date.now() - t) / 60000); };
+function batHtml(p) {
+  const b = p.battery;
+  if (!b) return `<span class="bat no">${esc(p.battery_note ? 'заряд не читаю' : 'заряд не прочитан')}</span>`;
+  const cls = b.plugged && b.status !== 'не заряжается' ? 'chg' : (b.level <= 20 ? 'low' : '');
+  return `<span class="bat ${cls}">${b.plugged ? '⚡' : '🔋'} ${b.level}%</span>`;
+}
+function batLine(p) {
+  const b = p.battery;
+  if (!b) return p.battery_note ? p.battery_note : 'заряд не прочитан: телефон не ответил';
+  let s = b.plugged ? 'На зарядке' + (b.how ? ' (' + b.how + ')' : '') + (b.status === 'не заряжается' ? ', но не заряжается' : (b.status ? ', ' + b.status : '')) : 'От батареи, не на зарядке';
+  if (b.temp != null) s += ' · ' + b.temp + '°';
+  const a = minsAgo(b.at); if (a != null && a > 10) s += ' · заряд на ' + String(b.at).slice(11, 16);
+  return s;
+}
+function renderPhones(d) {
+  const age = minsAgo(d.updated), inf = d.info || {}, m = inf.monitor || {};
+  const mon = m.off ? 'поиск новых объявлений ночью не идёт' : (m.in_min != null ? `новые объявления: следующая проверка через ${m.in_min} мин` : '');
+  const deal = inf.deal ? `<p class="m">последнее выгодное: ${esc(inf.deal.model)} ${esc(inf.deal.variant || '')} — ${(inf.deal.notified_price || 0).toLocaleString('ru')} ₽, ${esc(String(inf.deal.notified_at || '').slice(11, 16))}</p>` : '';
+  $('pinfo').innerHTML = (inf.stopped ? '<div class="fc" style="font-size:15px">Все сборы и поиск новых остановлены до твоей команды</div>' : '') +
+    `<div>${esc(mon)}</div><div>открыто сегодня: <b>${inf.today == null ? '—' : inf.today}</b></div>${deal}` +
+    (inf.tg ? `<p class="m"><span class="dot ${inf.tg.alive ? 'ok' : 'warn'}"></span>${esc(inf.tg.text)}</p>` : '') +
+    `<p class="m">${age != null && age > 5 ? `<span style="color:var(--warn)">Данные старые: комп не присылал ${age} мин</span>` : 'обновлено ' + esc(String(d.updated || '').slice(11, 16))}</p>`;
+  const ph = d.phones || [];
+  $('plist').innerHTML = ph.length ? ph.map(p => `<div class="card ph${p.off ? ' off' : ''}">
+    <div class="hd"><div class="nm"><span class="dot ${esc(p.dot)}"></span>${esc(p.name)}</div>${batHtml(p)}</div>
+    <div class="st">${esc(p.state)}</div>
+    <div class="sb">${esc(batLine(p))}</div>
+    <div class="sb">открыл сегодня: <b>${p.today || 0}</b> (видеокарты ${p.gpus || 0}, ПК и доски ${p.pcs || 0})</div></div>`).join('')
+    : '<div class="empty">Комп ещё не прислал телефоны</div>';
+}
+async function loadPhones() {
+  if (!token()) { $('pinfo').innerHTML = '<p class="m">Нужен ключ: вкладка «Ещё» → «Доступ к данным».</p>'; return; }
+  try { const {data} = await readJson('phones.json'); if (data) renderPhones(data); else $('pinfo').innerHTML = '<p class="m">Комп ещё не прислал телефоны.</p>'; }
+  catch (e) { $('pinfo').innerHTML = '<p class="m">Не загрузилось: ' + esc(e.message) + '</p>'; }
+}
+setInterval(() => { if (document.visibilityState === 'visible' && $('tab-phones').classList.contains('on')) loadPhones(); }, 30000);
 
 // ---------- Лента ----------
 const hm = ms => { const d = new Date(ms), today = new Date().toDateString() === d.toDateString();
