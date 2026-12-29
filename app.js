@@ -163,9 +163,10 @@ async function renderFeed() {
     if (!it.received_at && ng[String(it.id)]) it.received_at = ng[String(it.id)];
     // Два времени, которые важны: когда продавец выложил и когда пуш пришёл на телефон. Остальное убрано (23.11).
     const pub = pubAt(it), got = it.received_at ? it.received_at + clockFix() : null;
+    const refMs = got || it.sent_at || null;
     const pubTxt = pub ? `выложено ${pub.approx ? '~' : ''}${hm(pub.ms)}` : '';
-    let gotTxt = got ? `пуш пришёл ${hm(got)}` : 'пуша не было, только лента';
-    if (got && pub && !pub.approx) { const m = Math.max(0, Math.round((got - pub.ms) / 60000)); gotTxt += ` <span class="badge ${m <= 10 ? 'fast' : 'slow'}">через ${m} мин</span>`; }
+    let gotTxt = got ? `пуш пришёл ${hm(got)}` : (it.sent_at ? `отправлено ${hm(it.sent_at)}` : '');
+    if (refMs && pub && !pub.approx) { const m = Math.max(0, Math.round((refMs - pub.ms) / 60000)); gotTxt += ` <span class="badge ${m <= 10 ? 'fast' : 'slow'}">через ${m} мин</span>`; }
     const t = [pubTxt, gotTxt].filter(Boolean).join(' · ');
     const dl = '';
     const tag = '';
